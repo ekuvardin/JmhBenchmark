@@ -1,4 +1,4 @@
-package zero;
+package boxing;
 
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
@@ -21,27 +21,31 @@ import org.openjdk.jmh.runner.options.TimeValue;
 import java.util.concurrent.TimeUnit;
 
 /*
-Benchmark                 (size)  Mode  Cnt     Score    Error  Units
-ArrayBaseTest.simpleInt    10000  avgt    5    41.147 ±  0.763  us/op
-ArrayBaseTest.simpleInt  1000000  avgt    5  4275.304 ± 37.951  us/op
-
+    Benchmark              (size)  Mode  Cnt     Score    Error  Units
+    ArrayTest.simpleInt     10000  avgt    5    44.566 ±  0.071  us/op
+    ArrayTest.simpleInt   1000000  avgt    5  4452.717 ±  1.177  us/op
+    ArrayTest.simpleInt1    10000  avgt    5    40.453 ±  0.111  us/op
+    ArrayTest.simpleInt1  1000000  avgt    5  4153.201 ± 14.940  us/op
  */
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.MICROSECONDS)
 @Warmup(iterations = 5)
 @Measurement(iterations = 6)
 @State(Scope.Benchmark)
-public class ArrayBaseTest {
+public class ArrayTest {
 
     @Param({"10000","1000000"})
     int size;
-
-    static final int BASE = 1;
 
     int[] simpleArray;
 
     @CompilerControl(CompilerControl.Mode.DONT_INLINE)
     static int work(int x) {
+        return x;
+    }
+
+    static int work(int[] simpleArray, int position, int x) {
+        simpleArray[position] = x;
         return x;
     }
 
@@ -51,21 +55,30 @@ public class ArrayBaseTest {
     }
 
     @Benchmark
-    public void simpleInt(Blackhole bh) {
-        for (var i = 0; i < size; i++)
-        {
+    public void simpleInt1() {
+        for (var i = 0; i < size; i++) {
             simpleArray[i] = work(i);
         }
 
-        for (var i = 0; i < size; i++)
-        {
+        for (var i = 0; i < size; i++) {
             simpleArray[i] = work(simpleArray[i] + 1);
+        }
+    }
+
+    @Benchmark
+    public void simpleInt(Blackhole bh) {
+        for (var i = 0; i < size; i++) {
+            bh.consume(work(simpleArray, i, i));
+        }
+
+        for (var i = 0; i < size; i++) {
+            bh.consume(work(simpleArray, i, i + 1));
         }
     }
 
     public static void main(String[] args) {
         Options opt = new OptionsBuilder()
-                .include(ArrayBaseTest.class.getSimpleName())
+                .include(ArrayTest.class.getSimpleName())
                 .warmupIterations(5)
                 .warmupTime(TimeValue.seconds(1))
                 .measurementIterations(5)

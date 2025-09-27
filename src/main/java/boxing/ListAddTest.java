@@ -1,8 +1,9 @@
-package zero;
+package boxing;
 
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.CompilerControl;
+import org.openjdk.jmh.annotations.Level;
 import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
@@ -22,9 +23,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /*
-Benchmark                     (size)  Mode  Cnt      Score     Error  Units
-ArrayBaseListTest.simpleInt    10000  avgt    5    222.354 ±  15.524  us/op
-ArrayBaseListTest.simpleInt  1000000  avgt    5  23946.220 ± 283.531  us/op
+    Benchmark               (size)  Mode  Cnt      Score     Error  Units
+    ListAddTest.simpleInt    10000  avgt    5    220.632 ±   3.408  us/op
+    ListAddTest.simpleInt  1000000  avgt    5  23122.060 ± 372.977  us/op
  */
 
 @BenchmarkMode(Mode.AverageTime)
@@ -32,12 +33,10 @@ ArrayBaseListTest.simpleInt  1000000  avgt    5  23946.220 ± 283.531  us/op
 @Warmup(iterations = 5)
 @Measurement(iterations = 6)
 @State(Scope.Benchmark)
-public class ArrayBaseListTest {
+public class ListAddTest {
 
-    @Param({"10000", "1000000"})
+    @Param({"10000","1000000"})
     int size;
-
-    static final int BASE = 128;
 
     List<Integer> list;
 
@@ -49,15 +48,17 @@ public class ArrayBaseListTest {
     @Setup
     public void setup() {
         list = new ArrayList<>(size);
-        for (var i = 0; i < size; i++) {
-            list.add(i);
-        }
+    }
+
+    @Setup(Level.Invocation)
+    public void preIteration() {
+        list.clear();
     }
 
     @Benchmark
     public void simpleInt() {
         for (var i = 0; i < size; i++) {
-            list.set(i, work(i));
+            list.add(work(i));
         }
 
         for (var i = 0; i < size; i++) {
@@ -67,11 +68,11 @@ public class ArrayBaseListTest {
 
     public static void main(String[] args) {
         Options opt = new OptionsBuilder()
-                .include(ArrayBaseListTest.class.getSimpleName())
-                .warmupIterations(8)
-                .warmupTime(TimeValue.seconds(2))
+                .include(ListAddTest.class.getSimpleName())
+                .warmupIterations(10)
+                .warmupTime(TimeValue.milliseconds(1000))
                 .measurementIterations(5)
-                .measurementTime(TimeValue.seconds(2))
+                .measurementTime(TimeValue.milliseconds(1000))
                 .forks(1)
                 .build();
         try {

@@ -1,9 +1,8 @@
-package zero;
+package boxing;
 
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.CompilerControl;
-import org.openjdk.jmh.annotations.Level;
 import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
@@ -23,9 +22,9 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /*
-Benchmark                        (size)  Mode  Cnt      Score      Error  Units
-ArrayBaseListAddTest.simpleInt    10000  avgt    5    331.497 ±   72.007  us/op
-ArrayBaseListAddTest.simpleInt  1000000  avgt    5  32443.513 ± 4112.812  us/op
+    Benchmark                  (size)  Mode  Cnt      Score     Error  Units
+    ListInsertTest.simpleInt    10000  avgt    5    166.333 ±   4.714  us/op
+    ListInsertTest.simpleInt  1000000  avgt    5  17121.285 ± 145.805  us/op
  */
 
 @BenchmarkMode(Mode.AverageTime)
@@ -33,12 +32,10 @@ ArrayBaseListAddTest.simpleInt  1000000  avgt    5  32443.513 ± 4112.812  us/op
 @Warmup(iterations = 5)
 @Measurement(iterations = 6)
 @State(Scope.Benchmark)
-public class ArrayBaseListAddTest {
+public class ListInsertTest {
 
-    @Param({"10000", "1000000"})
+    @Param({"10000","1000000"})
     int size;
-
-    static final int BASE = 128;
 
     List<Integer> list;
 
@@ -50,17 +47,15 @@ public class ArrayBaseListAddTest {
     @Setup
     public void setup() {
         list = new ArrayList<>(size);
-    }
-
-    @Setup(Level.Iteration)
-    public void preIteration() {
-        list.clear();
+        for (var i = 0; i < size; i++) {
+            list.add(i);
+        }
     }
 
     @Benchmark
     public void simpleInt() {
         for (var i = 0; i < size; i++) {
-            list.add(work(i));
+            list.set(i, work(i));
         }
 
         for (var i = 0; i < size; i++) {
@@ -70,7 +65,7 @@ public class ArrayBaseListAddTest {
 
     public static void main(String[] args) {
         Options opt = new OptionsBuilder()
-                .include(ArrayBaseListAddTest.class.getSimpleName())
+                .include(ListInsertTest.class.getSimpleName())
                 .warmupIterations(8)
                 .warmupTime(TimeValue.seconds(2))
                 .measurementIterations(5)
